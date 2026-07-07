@@ -25,8 +25,15 @@ if (!empty($_FILES['file']['name'][0])) {
                 continue;
             }
 
-            $storedName = uniqid('', true) . '_' . $safeName;
+            $storedName = $safeName;
             $destination = $uploadDir . $storedName;
+            $baseName = pathinfo($safeName, PATHINFO_FILENAME);
+            $counter = 1;
+            while (file_exists($destination)) {
+                $storedName = $baseName . '_' . $counter . ($extension !== '' ? '.' . $extension : '');
+                $destination = $uploadDir . $storedName;
+                $counter++;
+            }
 
             if (move_uploaded_file($_FILES['file']['tmp_name'][$position], $destination)) {
                 $uploaded[] = array(
