@@ -1,5 +1,7 @@
-<html>
+<!DOCTYPE html>
+<html lang="de">
     <head>
+        <meta charset="utf-8">
         <title>Drag'n'Drop</title>
         <link rel="stylesheet" type="text/css" href="css/global.css">
     </head>
@@ -13,39 +15,96 @@
 
         <script>
             (function() {
+                var ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'zip', 'doc', 'docx', 'xls', 'xlsx'];
                 var dropzone = document.getElementById('dropzone');
 
-                var displayUploads = function(data) {
-                    var uploads = document.getElementById('uploads'),
+                var getExtension = function(fileName) {
+                    return fileName.slice((fileName.lastIndexOf('.') + 1)).toLowerCase();
+                }
+
+                var displayUploads = function(uploads) {
+                    var container = document.getElementById('uploads'),
                     anchor,
                     x;
 
-                    for (x = 0; x < data.length; x++) {
-                        anchor=document.createElement('a');
-                        anchor.href = data[x].file;
-                        anchor.innerText = data[x].name;
-                        uploads.appendChild(anchor);
+                    for (x = 0; x < uploads.length; x++) {
+                        anchor = document.createElement('a');
+                        anchor.href = uploads[x].file;
+                        anchor.target = '_blank';
+                        anchor.rel = 'noopener';
+                        anchor.innerText = uploads[x].name;
+                        container.appendChild(anchor);
+                        container.appendChild(document.createElement('br'));
                     }
                 }
+
+                var displayErrors = function(errors) {
+                    var container = document.getElementById('uploads'),
+                    message,
+                    x;
+
+                    for (x = 0; x < errors.length; x++) {
+                        message = document.createElement('div');
+                        message.className = 'error';
+                        message.innerText = errors[x].name + ': ' + errors[x].error;
+                        container.appendChild(message);
+                    }
+                }
+
                 var upload = function(files) {
                     var formData = new FormData(),
                     xhr = new XMLHttpRequest(),
+                    rejected = [],
+                    accepted = [],
                     x;
 
-                    for(x = 0; x<files.length; x++) {
-                        formData.append('file[]',files[x]);
+                    for (x = 0; x < files.length; x++) {
+                        if (ALLOWED_EXTENSIONS.indexOf(getExtension(files[x].name)) === -1) {
+                            rejected.push({ name: files[x].name, error: 'Dateityp nicht erlaubt' });
+                        } else {
+                            accepted.push(files[x]);
+                        }
                     }
+
+                    displayErrors(rejected);
+
+                    if (accepted.length === 0) {
+                        return;
+                    }
+
+                    for (x = 0; x < accepted.length; x++) {
+                        formData.append('file[]', accepted[x]);
+                    }
+
                     xhr.onload = function() {
-                        var data = JSON.parse(this.responseText);
-                        console.log(data);
-                        displayUploads(data);
+                        var data;
+
+                        if (xhr.status < 200 || xhr.status >= 300) {
+                            displayErrors([{ name: '', error: 'Upload fehlgeschlagen (Status ' + xhr.status + ')' }]);
+                            return;
+                        }
+
+                        try {
+                            data = JSON.parse(xhr.responseText);
+                        } catch (e) {
+                            displayErrors([{ name: '', error: 'Ungültige Antwort vom Server' }]);
+                            return;
+                        }
+
+                        displayUploads(data.uploaded || []);
+                        displayErrors(data.errors || []);
                     }
-                    xhr.open('post','upload.php');
+
+                    xhr.onerror = function() {
+                        displayErrors([{ name: '', error: 'Netzwerkfehler beim Upload' }]);
+                    }
+
+                    xhr.open('post', 'upload.php');
                     xhr.send(formData);
                 }
                 dropzone.ondrop = function(e) {
                     e.preventDefault();
-                    this.className ="dropzone";
+                    this.className = 'dropzone';
                     upload(e.dataTransfer.files);
                 }
                 dropzone.ondragover = function() {

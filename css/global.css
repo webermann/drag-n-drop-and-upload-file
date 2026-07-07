@@ -6,9 +6,14 @@ a {
     padding-right: 10px;
 }
 
+.error {
+    color: #c00;
+}
+
 .dropzone {
+    box-sizing: border-box;
     width: 100%;
-    height: 80%;
+    height: 60vh;
     border: 2px dashed #ccc;
     color: #ccc;
     line-height: 300px;
