@@ -9,7 +9,9 @@ Uploads are protected by a secret token. Downloading uploaded files via `/upload
 1. Upload to Webserver (e.g. into `<webroot>/drop/`)
 2. Create folder `../upload` (next to the `drop` folder)
 3. Configure the upload token (see below)
-4. Optional: copy `upload.htaccess.example` to `../upload/.htaccess` to block script execution in the upload folder
+4. Copy `upload.htaccess.example` to `../upload/.htaccess` (strongly recommended): the extension check only looks at
+   the last extension, so e.g. `x.php.jpg` passes, and depending on the hoster's `AddHandler` setup Apache might run it
+   as PHP. The `RemoveHandler` line prevents that.
 5. Open `index.html` and drag'n'drop some files
 
 All files will be uploaded to the folder named `../upload`.
@@ -41,7 +43,7 @@ is stored.
 
 ### Browser
 
-On the first upload `index.html` asks for the token and remembers it in `localStorage`. If the server answers
+On the first upload `index.html` asks for the token and remembers it in `localStorage` (key `webermann-drop.token`). If the server answers
 401, the stored token is deleted and you are asked again on the next upload.
 
 ### Command line

@@ -40,6 +40,18 @@ function loadConfig($configFile)
     return $config;
 }
 
+function iniBytes($value)
+{
+    $value = trim((string) $value);
+    $number = (int) $value;
+    switch (strtolower(substr($value, -1))) {
+        case 'g': $number *= 1024;
+        case 'm': $number *= 1024;
+        case 'k': $number *= 1024;
+    }
+    return $number;
+}
+
 function formatBytes($bytes)
 {
     if ($bytes < 1024 * 1024) {
@@ -63,8 +75,20 @@ if ($givenToken === '' || !hash_equals($expectedToken, $givenToken)) {
 }
 
 // Überschreitet der Request post_max_size, verwirft PHP alle Daten und $_FILES bleibt leer.
-if (empty($_FILES) && isset($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > 0) {
-    fail(413, 'Datei zu groß');
+$postMaxSize = iniBytes(ini_get('post_max_size'));
+if (empty($_FILES) && $postMaxSize > 0 && isset($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > $postMaxSize) {
+    fail(413, 'Datei zu groß (maximal ' . formatBytes($postMaxSize) . ' pro Upload)');
+}
+
+// "file=@x" statt "file[]=@x" liefert Strings statt Arrays: in die Array-Form überführen.
+if (isset($_FILES['file']) && !is_array($_FILES['file']['name'])) {
+    foreach ($_FILES['file'] as $key => $value) {
+        $_FILES['file'][$key] = array($value);
+    }
+}
+
+if (empty($_FILES['file']['name'][0]) && !empty($_SERVER['CONTENT_LENGTH'])) {
+    fail(400, 'Keine Datei im Feld file[] gefunden');
 }
 
 $uploaded = array();
