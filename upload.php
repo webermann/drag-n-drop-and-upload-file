@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
 
-$allowedExtensions = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'zip', 'doc', 'docx', 'xls', 'xlsx');
+$allowedExtensions = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'md', 'zip', 'doc', 'docx', 'xls', 'xlsx');
 $uploadDir = __DIR__ . '/../upload/';
 
 $uploaded = array();
