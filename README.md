@@ -2,11 +2,63 @@
 
 Simple version of upload files using HTML5 drag and drop feature.
 
-Installation Guide:
+Uploads are protected by a secret token. Downloading uploaded files via `/upload/<name>` stays public.
 
-1. Upload to Webserver
-2. Create folder "../upload"
-3. Open index.html 
-4. Drag'n'Drop some files
+## Installation
 
-All files will be uploaded to the folder named "../upload" 
+1. Upload to Webserver (e.g. into `<webroot>/drop/`)
+2. Create folder `../upload` (next to the `drop` folder)
+3. Configure the upload token (see below)
+4. Copy `upload.htaccess.example` to `../upload/.htaccess` (strongly recommended): the extension check only looks at
+   the last extension, so e.g. `x.php.jpg` passes, and depending on the hoster's `AddHandler` setup Apache might run it
+   as PHP. The `RemoveHandler` line prevents that.
+5. Open `index.html` and drag'n'drop some files
+
+All files will be uploaded to the folder named `../upload`.
+
+## Upload token
+
+Generate a token:
+
+```sh
+openssl rand -hex 32
+```
+
+Put it in **one** of these places (never into the repository):
+
+- **Config file** outside the web root: copy `drop-config.example.php` to `drop-config.php` one level
+  above the web root (i.e. `<webroot>/../drop-config.php`, which is `../../drop-config.php` from `upload.php`)
+  and fill in `token`. `drop-config.php` is listed in `.gitignore`.
+- **Environment variable** `DROP_TOKEN`, e.g. in an `.htaccess` that is not part of the repository:
+
+  ```apache
+  SetEnv DROP_TOKEN "your-token"
+  ```
+
+If both are set, the environment variable wins. If no token is configured at all, every upload is rejected
+with HTTP 503.
+
+Uploads must send the token in the `X-Drop-Token` header. A missing or wrong token gets HTTP 401 and nothing
+is stored.
+
+### Browser
+
+On the first upload `index.html` asks for the token and remembers it in `localStorage` (key `drag-n-drop.token`). If the server answers
+401, the stored token is deleted and you are asked again on the next upload.
+
+### Command line
+
+```sh
+curl -H "X-Drop-Token: $DROP_TOKEN" -F "file[]=@datei.zip" https://example.com/drop/upload.php
+```
+
+Response:
+
+```json
+{"uploaded":[{"name":"datei.zip","file":"/upload/datei.zip"}],"errors":[]}
+```
+
+## File size
+
+`upload.php` rejects files larger than `max_file_size` from `drop-config.php` (default 50 MB). PHP's
+`upload_max_filesize` and `post_max_size` apply in addition.

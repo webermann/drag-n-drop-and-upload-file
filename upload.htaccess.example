@@ -1,0 +1,6 @@
+# Als .htaccess in den Ordner /upload/ kopieren.
+# Verhindert, dass dort Skripte ausgeführt werden (zusätzlich zur Endungsliste in upload.php).
+<FilesMatch "\.(php[0-9]?|phtml|phar|pht|cgi|pl|py|sh|asp|aspx|jsp)$">
+    Require all denied
+</FilesMatch>
+RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht
