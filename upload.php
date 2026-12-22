@@ -44,6 +44,7 @@ function iniBytes($value)
 {
     $value = trim((string) $value);
     $number = (int) $value;
+    // Die case-Zweige fallen absichtlich durch: g multipliziert dreimal, m zweimal, k einmal.
     switch (strtolower(substr($value, -1))) {
         case 'g': $number *= 1024;
         case 'm': $number *= 1024;
