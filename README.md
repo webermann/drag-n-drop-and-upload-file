@@ -43,7 +43,7 @@ is stored.
 
 ### Browser
 
-On the first upload `index.html` asks for the token and remembers it in `localStorage` (key `webermann-drop.token`). If the server answers
+On the first upload `index.html` asks for the token and remembers it in `localStorage` (key `drag-n-drop.token`). If the server answers
 401, the stored token is deleted and you are asked again on the next upload.
 
 ### Command line
