@@ -13,6 +13,14 @@ Simple version of upload files using HTML5 drag and drop feature.
 
 All files will be uploaded to the folder named `../upload`.
 
+## Risk: uploads are open
+
+There is no login. Anyone who finds the URL of `upload.php` can upload files up to the size limit, as often as
+they like, and they are publicly downloadable from your domain. The `.htaccess` stops them from being executed, not
+from being hosted: someone could put malware or phishing PDFs on your domain (which can get it onto Safe Browsing
+or spam lists) or fill up the disk. There is no automatic cleanup. If that matters to you, protect the `drop`
+folder, e.g. with HTTP Basic Auth in an `.htaccess` (`curl -u user:password ...` on the command line).
+
 ## Command line
 
 ```sh

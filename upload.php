@@ -78,7 +78,13 @@ if (!empty($_FILES['file']['name'][0])) {
                 continue;
             }
 
-            if ($safeName === '' || !in_array($extension, $allowedExtensions, true)) {
+            // Namen mit führendem Punkt (z. B. ".jpg" oder ".htaccess") würden als versteckte Datei abgelegt.
+            if ($safeName === '' || $safeName[0] === '.') {
+                $errors[] = array('name' => $safeName, 'error' => 'Dateiname darf nicht mit einem Punkt beginnen');
+                continue;
+            }
+
+            if (!in_array($extension, $allowedExtensions, true)) {
                 $errors[] = array('name' => $safeName, 'error' => 'Dateityp nicht erlaubt');
                 continue;
             }
