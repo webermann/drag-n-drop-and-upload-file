@@ -19,25 +19,54 @@ function fail($statusCode, $message)
     respond($statusCode, array(), array(array('name' => '', 'error' => $message)));
 }
 
+// Liefert die Konfiguration und, falls kein Token gefunden wurde, den Grund dafür.
+// Der Grund geht an den Client, deshalb ohne Server-Pfade; die Pfade landen nur im error_log.
 function loadConfig($configFile)
 {
     $config = array();
-    if (is_file($configFile)) {
+    $problem = '';
+
+    // Eine Umgebungsvariable (z. B. per SetEnv in .htaccess) hat Vorrang vor der Datei.
+    foreach (array(getenv('DROP_TOKEN'), $_SERVER['DROP_TOKEN'] ?? null, $_SERVER['REDIRECT_DROP_TOKEN'] ?? null) as $envToken) {
+        if (is_string($envToken) && trim($envToken) !== '') {
+            $envConfig = array('token' => $envToken);
+        }
+    }
+
+    // "@" unterdrückt open_basedir-Warnungen, die sonst vor dem JSON ausgegeben würden.
+    $openBasedir = (string) ini_get('open_basedir');
+    if (!@is_file($configFile)) {
+        if ($openBasedir !== '') {
+            $problem = 'drop-config.php nicht gefunden (zwei Ebenen über upload.php erwartet). '
+                . 'PHP darf dort evtl. nicht lesen (open_basedir ist gesetzt)';
+        } else {
+            $problem = 'drop-config.php nicht gefunden (zwei Ebenen über upload.php erwartet, also neben dem Web-Root)';
+        }
+        error_log('drop: drop-config.php nicht gefunden: ' . $configFile . ($openBasedir !== '' ? ' (open_basedir: ' . $openBasedir . ')' : ''));
+    } elseif (!@is_readable($configFile)) {
+        $problem = 'drop-config.php gefunden, aber nicht lesbar (Dateirechte prüfen)';
+        error_log('drop: drop-config.php nicht lesbar: ' . $configFile);
+    } else {
         $loaded = include $configFile;
-        if (is_array($loaded)) {
+        if (!is_array($loaded)) {
+            $problem = 'drop-config.php gibt kein Array zurück (erwartet: return array(\'token\' => \'...\');)';
+        } elseif (!isset($loaded['token']) || !is_string($loaded['token'])) {
+            $config = $loaded;
+            $problem = 'drop-config.php enthält keinen Eintrag \'token\'';
+        } elseif (trim($loaded['token']) === '') {
+            $config = $loaded;
+            $problem = 'Token in drop-config.php ist leer';
+        } else {
             $config = $loaded;
         }
     }
 
-    // Eine Umgebungsvariable (z. B. per SetEnv in .htaccess) hat Vorrang vor der Datei.
-    foreach (array(getenv('DROP_TOKEN'), $_SERVER['DROP_TOKEN'] ?? null, $_SERVER['REDIRECT_DROP_TOKEN'] ?? null) as $envToken) {
-        if (is_string($envToken) && $envToken !== '') {
-            $config['token'] = $envToken;
-            break;
-        }
+    if (isset($envConfig)) {
+        $config = array_merge($config, $envConfig);
+        $problem = '';
     }
 
-    return $config;
+    return array($config, $problem);
 }
 
 function iniBytes($value)
@@ -61,13 +90,13 @@ function formatBytes($bytes)
     return round($bytes / (1024 * 1024), 1) . ' MB';
 }
 
-$config = loadConfig($configFile);
+list($config, $configProblem) = loadConfig($configFile);
 $expectedToken = isset($config['token']) && is_string($config['token']) ? trim($config['token']) : '';
 $maxFileSize = isset($config['max_file_size']) ? (int) $config['max_file_size'] : $defaultMaxFileSize;
 
 // Ohne konfiguriertes Token niemals offen lassen.
 if ($expectedToken === '') {
-    fail(503, 'Upload nicht konfiguriert');
+    fail(503, 'Upload auf dem Server nicht eingerichtet: ' . ($configProblem !== '' ? $configProblem : 'kein Token gefunden') . '. Alternativ DROP_TOKEN per SetEnv setzen.');
 }
 
 $givenToken = isset($_SERVER['HTTP_X_DROP_TOKEN']) ? trim($_SERVER['HTTP_X_DROP_TOKEN']) : '';
