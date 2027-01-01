@@ -18,17 +18,18 @@ All files will be uploaded to the folder named `../upload`.
 
 ## Upload token
 
-Generate a token:
-
-```sh
-openssl rand -hex 32
-```
+The token can be any text, e.g. a passphrase you can remember. For a random one: `openssl rand -hex 32`.
 
 Put it in **one** of these places (never into the repository):
 
-- **Config file** outside the web root: copy `drop-config.example.php` to `drop-config.php` one level
-  above the web root (i.e. `<webroot>/../drop-config.php`, which is `../../drop-config.php` from `upload.php`)
-  and fill in `token`. `drop-config.php` is listed in `.gitignore`.
+- **Config file:** copy `drop-config.example.php` to `drop-config.php` and fill in `token`. `upload.php` looks for
+  it in this order and uses the first one it finds:
+  1. next to the web root (`<webroot>/../drop-config.php`), the safest place
+  2. in the web root (`<webroot>/drop-config.php`)
+  3. next to `upload.php` (`<webroot>/drop/drop-config.php`)
+
+  Inside the web root is fine as well: the server executes the `.php` file instead of showing it, so the token is
+  not visible. `drop-config.php` is listed in `.gitignore`.
 - **Environment variable** `DROP_TOKEN`, e.g. in an `.htaccess` that is not part of the repository:
 
   ```apache
@@ -36,7 +37,7 @@ Put it in **one** of these places (never into the repository):
   ```
 
 If both are set, the environment variable wins. If no token is configured at all, every upload is rejected
-with HTTP 503.
+with HTTP 503, and the error message says why (file not found, not readable, empty token, ...).
 
 Uploads must send the token in the `X-Drop-Token` header. A missing or wrong token gets HTTP 401 and nothing
 is stored.
