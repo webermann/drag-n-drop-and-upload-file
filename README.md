@@ -25,12 +25,14 @@ Put it in **one** of these places (never into the repository):
 - **Config file:** copy `drop-config.example.php` to `drop-config.php` and fill in `token`. `upload.php` looks for
   it in this order and uses the first one it finds:
   1. next to the web root (`<webroot>/../drop-config.php`), the safest place
-  2. in the web root (`<webroot>/drop-config.php`)
-  3. next to `upload.php` (`<webroot>/drop/drop-config.php`)
+  2. next to `upload.php` (`<webroot>/drop/drop-config.php`), for hosts where PHP may not read above the web root.
+     The `.htaccess` in this folder blocks every request for `drop-config*`, including backup copies such as
+     `drop-config.php~` or `.bak`, which the server would otherwise deliver as plain text with the token. Make sure
+     that `.htaccess` is uploaded as well (some FTP clients hide files starting with a dot). It needs Apache.
 
-  Inside the web root is fine as well: the server executes the `.php` file instead of showing it, so the token is
-  not visible. `drop-config.php` is listed in `.gitignore`.
-- **Environment variable** `DROP_TOKEN`, e.g. in an `.htaccess` that is not part of the repository:
+  Do not put it anywhere else inside the web root. `drop-config.php` is listed in `.gitignore`.
+- **Environment variable** `DROP_TOKEN`, e.g. in the web root's `.htaccess` (not in the one in the `drop` folder,
+  which is part of this repository and gets overwritten on the next upload):
 
   ```apache
   SetEnv DROP_TOKEN "your-token"

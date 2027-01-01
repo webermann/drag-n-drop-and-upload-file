@@ -1,0 +1,6 @@
+# Sperrt jeden Abruf von drop-config* in diesem Ordner, auch von Sicherungskopien wie drop-config.php~,
+# drop-config.php.bak oder .swp, die sonst als Text mit dem Token ausgeliefert würden.
+# upload.php liest die Datei direkt vom Dateisystem, das ist davon nicht betroffen.
+<FilesMatch "^drop-config">
+    Require all denied
+</FilesMatch>

@@ -4,11 +4,10 @@ header('Content-Type: application/json');
 $allowedExtensions = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'md', 'zip', 'doc', 'docx', 'xls', 'xlsx');
 $uploadDir = __DIR__ . '/../upload/';
 // Hier wird drop-config.php gesucht, die erste gefundene Datei gilt. Am sichersten ist der Ort neben dem Web-Root.
-// Im Web-Root oder im drop-Ordner ist sie auch in Ordnung: Der Server führt die .php-Datei aus und liefert sie
-// nicht als Text aus, das Token wird also nicht sichtbar.
+// Im Ordner von upload.php sperrt die mitgelieferte .htaccess jeden Abruf von drop-config*, auch von
+// Sicherungskopien wie drop-config.php~ oder .bak, die sonst als Text mit dem Token ausgeliefert würden.
 $configFiles = array(
     'neben dem Web-Root' => __DIR__ . '/../../drop-config.php',
-    'im Web-Root' => __DIR__ . '/../drop-config.php',
     'im Ordner von upload.php' => __DIR__ . '/drop-config.php',
 );
 $defaultMaxFileSize = 50 * 1024 * 1024;
@@ -36,6 +35,7 @@ function loadConfig($configFiles)
     foreach (array(getenv('DROP_TOKEN'), $_SERVER['DROP_TOKEN'] ?? null, $_SERVER['REDIRECT_DROP_TOKEN'] ?? null) as $envToken) {
         if (is_string($envToken) && trim($envToken) !== '') {
             $envConfig = array('token' => $envToken);
+            break;
         }
     }
 
@@ -54,8 +54,11 @@ function loadConfig($configFiles)
         if ($openBasedir !== '') {
             $problem .= '. PHP darf evtl. nicht überall lesen (open_basedir ist gesetzt)';
         }
-        error_log('drop: drop-config.php nicht gefunden, gesucht: ' . implode(', ', $configFiles)
-            . ($openBasedir !== '' ? ' (open_basedir: ' . $openBasedir . ')' : ''));
+        // Mit DROP_TOKEN ist die fehlende Datei kein Fehler, dann nicht bei jedem Upload loggen.
+        if (!isset($envConfig)) {
+            error_log('drop: drop-config.php nicht gefunden, gesucht: ' . implode(', ', $configFiles)
+                . ($openBasedir !== '' ? ' (open_basedir: ' . $openBasedir . ')' : ''));
+        }
     } elseif (!@is_readable($configFile)) {
         $problem = 'drop-config.php gefunden, aber nicht lesbar (Dateirechte prüfen)';
         error_log('drop: drop-config.php nicht lesbar: ' . $configFile);

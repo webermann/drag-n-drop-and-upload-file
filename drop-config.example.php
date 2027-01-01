@@ -1,6 +1,6 @@
 <?php
 // Kopie dieser Datei als "drop-config.php" ablegen und das Token eintragen. Gesucht wird in dieser Reihenfolge:
-// neben dem Web-Root (am sichersten), im Web-Root, im Ordner von upload.php.
+// neben dem Web-Root (am sichersten), im Ordner von upload.php (dort schützt die mitgelieferte .htaccess).
 // Das Token darf ein merkbarer Text sein; zufällig z. B. mit: openssl rand -hex 32
 return array(
     'token' => '', // leer = Uploads werden abgelehnt
