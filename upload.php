@@ -3,9 +3,8 @@ header('Content-Type: application/json');
 
 $allowedExtensions = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'md', 'zip', 'doc', 'docx', 'xls', 'xlsx');
 $uploadDir = __DIR__ . '/../upload/';
-// Liegt neben dem Web-Root (eine Ebene über dem Ordner, der /drop und /upload enthält).
-$configFile = __DIR__ . '/../../drop-config.php';
-$defaultMaxFileSize = 50 * 1024 * 1024;
+// Maximale Dateigröße in Bytes (0 = keine eigene Grenze). upload_max_filesize und post_max_size gelten zusätzlich.
+$maxFileSize = 50 * 1024 * 1024;
 
 function respond($statusCode, $uploaded, $errors)
 {
@@ -17,27 +16,6 @@ function respond($statusCode, $uploaded, $errors)
 function fail($statusCode, $message)
 {
     respond($statusCode, array(), array(array('name' => '', 'error' => $message)));
-}
-
-function loadConfig($configFile)
-{
-    $config = array();
-    if (is_file($configFile)) {
-        $loaded = include $configFile;
-        if (is_array($loaded)) {
-            $config = $loaded;
-        }
-    }
-
-    // Eine Umgebungsvariable (z. B. per SetEnv in .htaccess) hat Vorrang vor der Datei.
-    foreach (array(getenv('DROP_TOKEN'), $_SERVER['DROP_TOKEN'] ?? null, $_SERVER['REDIRECT_DROP_TOKEN'] ?? null) as $envToken) {
-        if (is_string($envToken) && $envToken !== '') {
-            $config['token'] = $envToken;
-            break;
-        }
-    }
-
-    return $config;
 }
 
 function iniBytes($value)
@@ -59,20 +37,6 @@ function formatBytes($bytes)
         return max(1, round($bytes / 1024)) . ' KB';
     }
     return round($bytes / (1024 * 1024), 1) . ' MB';
-}
-
-$config = loadConfig($configFile);
-$expectedToken = isset($config['token']) && is_string($config['token']) ? trim($config['token']) : '';
-$maxFileSize = isset($config['max_file_size']) ? (int) $config['max_file_size'] : $defaultMaxFileSize;
-
-// Ohne konfiguriertes Token niemals offen lassen.
-if ($expectedToken === '') {
-    fail(503, 'Upload nicht konfiguriert');
-}
-
-$givenToken = isset($_SERVER['HTTP_X_DROP_TOKEN']) ? trim($_SERVER['HTTP_X_DROP_TOKEN']) : '';
-if ($givenToken === '' || !hash_equals($expectedToken, $givenToken)) {
-    fail(401, 'Nicht autorisiert');
 }
 
 // Überschreitet der Request post_max_size, verwirft PHP alle Daten und $_FILES bleibt leer.

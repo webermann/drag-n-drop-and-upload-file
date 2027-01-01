@@ -16,41 +16,7 @@
         <script>
             (function() {
                 var ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'txt', 'md', 'zip', 'doc', 'docx', 'xls', 'xlsx'];
-                var TOKEN_KEY = 'drag-n-drop.token';
                 var dropzone = document.getElementById('dropzone');
-
-                var readStoredToken = function() {
-                    try {
-                        return window.localStorage.getItem(TOKEN_KEY) || '';
-                    } catch (e) {
-                        return '';
-                    }
-                }
-
-                var storeToken = function(token) {
-                    try {
-                        window.localStorage.setItem(TOKEN_KEY, token);
-                    } catch (e) {}
-                }
-
-                var forgetToken = function() {
-                    try {
-                        window.localStorage.removeItem(TOKEN_KEY);
-                    } catch (e) {}
-                }
-
-                var getToken = function() {
-                    var token = readStoredToken();
-
-                    if (token === '') {
-                        token = (window.prompt('Upload-Token eingeben:') || '').trim();
-                        if (token !== '') {
-                            storeToken(token);
-                        }
-                    }
-
-                    return token;
-                }
 
                 var getExtension = function(fileName) {
                     return fileName.slice((fileName.lastIndexOf('.') + 1)).toLowerCase();
@@ -90,7 +56,6 @@
                     xhr = new XMLHttpRequest(),
                     rejected = [],
                     accepted = [],
-                    token,
                     x;
 
                     for (x = 0; x < files.length; x++) {
@@ -107,12 +72,6 @@
                         return;
                     }
 
-                    token = getToken();
-                    if (token === '') {
-                        displayErrors([{ name: '', error: 'Kein Token eingegeben, Upload abgebrochen' }]);
-                        return;
-                    }
-
                     for (x = 0; x < accepted.length; x++) {
                         formData.append('file[]', accepted[x]);
                     }
@@ -123,12 +82,6 @@
                         try {
                             data = JSON.parse(xhr.responseText);
                         } catch (e) {}
-
-                        if (xhr.status === 401) {
-                            forgetToken();
-                            displayErrors([{ name: '', error: 'Nicht autorisiert – Token falsch, beim nächsten Upload neu eingeben' }]);
-                            return;
-                        }
 
                         if (xhr.status < 200 || xhr.status >= 300) {
                             if (data && data.errors && data.errors.length) {
@@ -153,7 +106,6 @@
                     }
 
                     xhr.open('post', 'upload.php');
-                    xhr.setRequestHeader('X-Drop-Token', token);
                     xhr.send(formData);
                 }
                 dropzone.ondrop = function(e) {
